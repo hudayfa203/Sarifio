@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:sarifio_app/data/models.dart';
 import 'package:sarifio_app/data/sandbox_api.dart';
 import 'package:sarifio_app/main.dart';
 import 'package:sarifio_app/screens/activity/receipt_screen.dart';
@@ -22,7 +23,8 @@ import 'package:sarifio_app/screens/onboarding_screen.dart';
 import 'package:sarifio_app/state/app_state.dart';
 
 final _enabled = Platform.environment['SARIFIO_SHOTS'] == '1';
-final _out = Directory('shots');
+final _showcase = Platform.environment['SARIFIO_SHOWCASE'] == '1';
+final _out = Directory(_showcase ? 'shots-showcase' : 'shots');
 final _log = <String>[];
 
 Future<void> _fonts() async {
@@ -115,6 +117,7 @@ Future<void> _settleQuote(WidgetTester t) async {
 void main() {
   testWidgets('capture SARIFIO app screens', (t) async {
     debugDisableShadows = false;
+    SandboxApi.showcase = _showcase;
     _out.createSync(recursive: true);
     t.view.physicalSize = const Size(1170, 2532);
     t.view.devicePixelRatio = 3;
@@ -165,7 +168,10 @@ void main() {
     });
     final otpTicket = await t.runAsync(() => (anon.api as SandboxApi)
         .requestOtp(phone: '+252906000999', name: 'Amina Yusuf', purpose: 'register'));
-    await show(anon, OtpScreen(ticket: otpTicket!, phone: '+252 906 000 999', purpose: 'register', name: 'Amina Yusuf'),
+    final shownTicket = _showcase
+        ? OtpTicket(requestId: otpTicket!.requestId, channel: otpTicket.channel, expiresIn: otpTicket.expiresIn, resendIn: otpTicket.resendIn)
+        : otpTicket!;
+    await show(anon, OtpScreen(ticket: shownTicket, phone: '+252 906 000 999', purpose: 'register', name: 'Amina Yusuf'),
         '03-otp');
 
     // signed-in screens with demo history

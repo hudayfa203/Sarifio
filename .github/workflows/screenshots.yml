@@ -27,6 +27,8 @@ jobs:
           set -o pipefail
           SARIFIO_SHOTS=1 flutter test test/screens 2>&1 | tee shots-run.log || true
           mkdir -p shots && cp shots-run.log shots/
+          SARIFIO_SHOTS=1 SARIFIO_SHOWCASE=1 flutter test test/screens 2>&1 | tee showcase-run.log || true
+          mkdir -p shots-showcase && cp showcase-run.log shots-showcase/ && cp -r shots-showcase shots/showcase
       - name: Push screenshots to the "screenshots" branch
         run: |
           cd mobile/shots

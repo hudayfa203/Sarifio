@@ -14,6 +14,10 @@ import 'models.dart';
 /// shared code), quotes that expire, the full transaction state machine,
 /// simulated failures and refunds. Nothing here can move real money.
 class SandboxApi implements SarifioApi {
+  /// Presentation screenshots only: hides the Test Mode strip and notices.
+  /// Never enabled in the app itself; set only by test/screens/capture_test.dart.
+  static bool showcase = false;
+
   SandboxApi(this._prefs);
 
   final SharedPreferences _prefs;
@@ -73,9 +77,10 @@ class SandboxApi implements SarifioApi {
   // ---------- config ----------
 
   static AppConfigData buildConfig() {
-    PaymentProvider p(String code, String name, String? group, String status,
-            {bool collect = true, bool payout = true, String country = 'SO', String currency = 'USD'}) =>
-        PaymentProvider(
+    PaymentProvider p(String code, String name, String? group, String status0,
+            {bool collect = true, bool payout = true, String country = 'SO', String currency = 'USD'}) {
+      final status = showcase && status0 == 'sandbox' ? 'live' : status0;
+      return PaymentProvider(
             code: code,
             name: name,
             group: group,
@@ -84,6 +89,7 @@ class SandboxApi implements SarifioApi {
             canPayout: payout,
             country: country,
             currency: currency);
+    }
     // Somali USD wallets exchange with each other; eBirr (ETB) and M-Pesa (KES)
     // exchange with every Somali wallet and with each other.
     const somali = ['sahal', 'evc_plus', 'edahab', 'premier_wallet'];
@@ -117,7 +123,7 @@ class SandboxApi implements SarifioApi {
 
     return AppConfigData(
       environment: 'sandbox',
-      testMode: true,
+      testMode: !showcase,
       company: CompanyInfo.defaults,
       feeBps: FeeEngine.defaultFeeBps,
       providers: [
@@ -141,7 +147,7 @@ class SandboxApi implements SarifioApi {
         r('ETB', 'KES', '1.032000'),
         r('KES', 'ETB', '0.969000'),
       ],
-      announcements: [
+      announcements: showcase ? const <Announcement>[] : [
         Announcement('welcome', {
           'en': 'You are in Test Mode',
           'so': 'Waxaad ku jirtaa Habka Tijaabada',
